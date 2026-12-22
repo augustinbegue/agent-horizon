@@ -1,0 +1,220 @@
+/*
+ * Sidebar thread kinds, keyed on the data attributes SidebarThreadRow emits:
+ *   data-thread-kind     role (◆), loop (⟳) or worker (↳); absent for ordinary threads
+ *   data-thread-product  folded product of the title; ThreadKindStyles sets --thread-accent on it
+ *   data-thread-status   the row's list status (ready, done, woke, working, failed, ...)
+ *   data-row-part        header, lead, line, slot, footer, title, project-name, status, body
+ * Unlayered on purpose: it wins over Tailwind's utilities without !important.
+ * No animation here: a halo is static.
+ */
+
+:root {
+  --thread-accent-fallback: light-dark(#6d5ce8, #8b7cf6);
+  --thread-loop: light-dark(#6d5ce8, #8b7cf6);
+  --thread-worker-text: color-mix(in srgb, var(--sidebar-foreground) 48%, var(--sidebar));
+  --thread-worker-text-strong: var(--sidebar-foreground);
+  --thread-worker-guide: color-mix(in srgb, var(--sidebar-foreground) 9%, var(--sidebar));
+  --thread-dot-idle: color-mix(in srgb, var(--sidebar-foreground) 24%, var(--sidebar));
+  --thread-dot-done: light-dark(#3f8f5a, #4f8a62);
+  --thread-dot-run: light-dark(#1b4ed8, #346bf1);
+  --thread-dot-wait: #eea52b;
+  --thread-dot-fail: #e5484d;
+}
+
+[data-sidebar-row][data-thread-kind] {
+  --thread-accent-resolved: var(--thread-accent, var(--thread-accent-fallback));
+}
+
+/* ---- worker: one muted line, a status dot on a thin guide ---- */
+
+[data-sidebar-row][data-thread-kind="worker"] {
+  --thread-text: var(--thread-worker-text);
+  --thread-dot: var(--thread-dot-idle);
+  --thread-halo: transparent;
+  position: relative;
+}
+[data-sidebar-row][data-thread-kind="worker"]:is(
+    :hover,
+    :focus-visible,
+    [aria-current="page"],
+    [aria-current="true"]
+  ) {
+  --thread-text: var(--thread-worker-text-strong);
+}
+
+/* status meaning */
+[data-sidebar-row][data-thread-kind="worker"][data-thread-status="done"] {
+  --thread-dot: var(--thread-dot-done);
+}
+[data-sidebar-row][data-thread-kind="worker"]:is(
+    [data-thread-status="preparing"],
+    [data-thread-status="working"]
+  ) {
+  --thread-dot: var(--thread-dot-run);
+  --thread-halo: color-mix(in srgb, var(--thread-dot-run) 22%, transparent);
+}
+[data-sidebar-row][data-thread-kind="worker"]:is(
+    [data-thread-status="waiting"],
+    [data-thread-status="approval"],
+    [data-thread-status="input"],
+    [data-thread-status="request"],
+    [data-thread-status="limited"],
+    [data-thread-status="woke"]
+  ) {
+  --thread-dot: var(--thread-dot-wait);
+  --thread-halo: color-mix(in srgb, var(--thread-dot-wait) 22%, transparent);
+  --thread-text: var(--thread-worker-text-strong);
+}
+[data-sidebar-row][data-thread-kind="worker"][data-thread-status="failed"] {
+  --thread-dot: var(--thread-dot-fail);
+  --thread-halo: color-mix(in srgb, var(--thread-dot-fail) 22%, transparent);
+  --thread-text: var(--thread-worker-text-strong);
+}
+
+/* guide and dot; folder rows start further right, under their heading's icon */
+[data-sidebar-row][data-thread-kind="worker"]::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 999px;
+  background: var(--thread-dot);
+  box-shadow: 0 0 0 3px var(--thread-halo);
+  z-index: 1;
+  pointer-events: none;
+}
+[data-sidebar-row][data-thread-kind="worker"]::after {
+  content: "";
+  position: absolute;
+  left: 12.5px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--thread-worker-guide);
+  pointer-events: none;
+}
+[data-sidebar-row][data-thread-kind="worker"]:is(
+    [data-testid="sidebar-row-card"],
+    [data-testid="sidebar-row-slim"],
+    [data-testid="sidebar-row-outline"]
+  ) {
+  padding-left: 22px;
+}
+[data-sidebar-row][data-thread-kind="worker"][data-testid="sidebar-row-folder"]::before {
+  left: 24px;
+}
+[data-sidebar-row][data-thread-kind="worker"][data-testid="sidebar-row-folder"]::after {
+  left: 26.5px;
+}
+
+/* the card collapses to one line, like the slim rows */
+[data-sidebar-row][data-thread-kind="worker"] > [data-row-part="body"] {
+  height: auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-block: 5px;
+}
+[data-sidebar-row][data-thread-kind="worker"] [data-row-part="header"] {
+  display: contents;
+}
+[data-sidebar-row][data-thread-kind="worker"] [data-row-part="lead"] {
+  order: 1;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+[data-sidebar-row][data-thread-kind="worker"] [data-row-part="line"] {
+  order: 2;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  margin-top: 0;
+}
+[data-sidebar-row][data-thread-kind="worker"] [data-row-part="slot"] {
+  order: 3;
+}
+/* the machine / PR line goes, and the project name: the icon stays */
+[data-sidebar-row][data-thread-kind="worker"]
+  :is([data-row-part="footer"], [data-row-part="project-name"]) {
+  display: none;
+}
+/* the dot carries the status */
+[data-sidebar-row][data-thread-kind="worker"] [data-row-part="status"] {
+  display: none;
+}
+
+[data-sidebar-row][data-thread-kind="worker"] [data-row-part="title"] {
+  color: var(--thread-text);
+  font-size: 13px;
+  font-weight: 400;
+  -webkit-line-clamp: unset;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 0.12s ease;
+}
+/* hides the ↳ glyph; the negative margin takes the space after it */
+[data-sidebar-row][data-thread-kind="worker"] [data-row-part="title"]::first-letter {
+  font-size: 0;
+  margin-right: -0.25rem;
+}
+
+/* a one-line row is shorter than the card the list reserved room for */
+[data-thread-item]:has(
+  [data-sidebar-row][data-thread-kind="worker"][data-testid="sidebar-row-card"]
+) {
+  contain-intrinsic-size: auto 2.125rem !important;
+}
+
+/* ---- loop: stock card, 2px rail ---- */
+
+[data-sidebar-row][data-thread-kind="loop"]::after,
+[data-sidebar-row][data-thread-kind="role"]::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 2px;
+  background: color-mix(in srgb, var(--thread-loop) 75%, transparent);
+  pointer-events: none;
+  z-index: 1;
+}
+[data-sidebar-row][data-thread-kind="loop"] [data-row-part="title"]::first-letter {
+  color: var(--thread-loop);
+}
+
+/* ---- role: stock card, 3px rail and a tint in the product colour ---- */
+
+[data-sidebar-row][data-thread-kind="role"] {
+  --thread-tint: 7%;
+}
+[data-sidebar-row][data-thread-kind="role"]:is(:hover, :focus-visible) {
+  --thread-tint: 11%;
+}
+[data-sidebar-row][data-thread-kind="role"]:is([aria-current="page"], [aria-current="true"]) {
+  --thread-tint: 14%;
+}
+[data-sidebar-row][data-thread-kind="role"] {
+  /* a gradient layer sits over the row's own background, so hover and open surfaces stay */
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--thread-accent-resolved) var(--thread-tint), transparent),
+    color-mix(in srgb, var(--thread-accent-resolved) var(--thread-tint), transparent)
+  );
+}
+[data-sidebar-row][data-thread-kind="role"]::after {
+  width: 3px;
+  background: var(--thread-accent-resolved);
+}
+[data-sidebar-row][data-thread-kind="role"] [data-row-part="title"] {
+  color: var(--sidebar-foreground);
+  font-weight: 600;
+}
+[data-sidebar-row][data-thread-kind="role"] [data-row-part="title"]::first-letter {
+  color: var(--thread-accent-resolved);
+}

@@ -35,6 +35,8 @@ import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
 import * as ManagedRelayDpopSigner from "../relay/managedRelay.ts";
 import { EnvironmentRpcUnavailableError, request } from "../rpc/client.ts";
 import type { EnvironmentShellState } from "./shell.ts";
+import { fetchEnvironmentBoundedThreadSnapshot } from "./boundedThreadSnapshotHttp.ts";
+import { threadLatestMessage } from "./threadLatestMessage.ts";
 import { fetchEnvironmentThreadTranscript } from "./threadTranscriptHttp.ts";
 
 export function createOrchestrationEnvironmentAtoms<R, E>(
@@ -120,6 +122,36 @@ export function createOrchestrationEnvironmentAtoms<R, E>(
             { title, projectId: null } satisfies OrchestrationV2ThreadLinkMetadata,
           ]),
         );
+      }),
+    }),
+    // The shell carries no message text, so a list that shows some reads the thread's last page
+    // once per revision instead of subscribing to it. Only the text is kept.
+    threadLatestMessage: createEnvironmentQueryAtomFamily(runtime, {
+      label: "environment-data:orchestration:thread-latest-message",
+      staleTimeMs: Number.POSITIVE_INFINITY,
+      idleTtlMs: 5 * 60_000,
+      execute: Effect.fn("orchestration.threadLatestMessage")(function* (input: {
+        readonly threadId: ThreadId;
+        /** Changes when the thread has something new to say. */
+        readonly revision: string;
+      }) {
+        const supervisor = yield* EnvironmentSupervisor.EnvironmentSupervisor;
+        const prepared = yield* SubscriptionRef.get(supervisor.prepared);
+        if (Option.isNone(prepared)) {
+          return yield* new EnvironmentRpcUnavailableError({
+            environmentId: supervisor.target.environmentId,
+            ...translatableMessage(msg("The source environment is not connected.")),
+          });
+        }
+        const { projection } = yield* fetchEnvironmentBoundedThreadSnapshot({
+          prepared: prepared.value,
+          threadId: input.threadId,
+          signer: yield* Effect.serviceOption(ManagedRelayDpopSigner.ManagedRelayDpopSigner),
+          remoteAuthorization: yield* Effect.serviceOption(
+            RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization,
+          ),
+        });
+        return threadLatestMessage(projection);
       }),
     }),
     threadTranscript: createEnvironmentCommand(runtime, {

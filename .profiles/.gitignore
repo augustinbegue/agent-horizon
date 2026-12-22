@@ -1,0 +1,5 @@
+desktop-dist/
+*.pid
+*.log
+local.env
+seed.local.json
