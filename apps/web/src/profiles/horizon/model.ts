@@ -38,6 +38,7 @@ export const SUN_PHASES: Readonly<
 const PHASE_BY_STATUS: Readonly<Record<ThreadListStatus, SunPhase>> = {
   approval: "calling",
   input: "calling",
+  action: "calling",
   request: "calling",
   preparing: "working",
   working: "working",

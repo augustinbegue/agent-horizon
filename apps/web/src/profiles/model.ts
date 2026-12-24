@@ -178,6 +178,7 @@ export function resolveProfileScopeKeys(
 
 const WAITING_STATUSES: ReadonlySet<ThreadListStatus> = new Set([
   "input",
+  "action",
   "approval",
   "request",
   "failed",

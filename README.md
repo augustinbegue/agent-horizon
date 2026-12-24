@@ -1,6 +1,6 @@
 # Agent Horizon
 
-An unofficial fork based on the [T3 Code](https://github.com/pingdotgg/t3code) source code (v0.1.16). It is not affiliated with, endorsed by, or maintained by T3 Tools, Inc. For the official app, go to [t3.codes](https://t3.codes).
+An unofficial fork based on the [T3 Code](https://github.com/pingdotgg/t3code) source code (v0.1.17). It is not affiliated with, endorsed by, or maintained by T3 Tools, Inc. For the official app, go to [t3.codes](https://t3.codes).
 
 It changes the web frontend only, and runs inside the official desktop app as a [custom frontend](./docs/user/custom-frontends.md).
 
@@ -33,7 +33,7 @@ The code is in [`apps/web/src/profiles`](./apps/web/src/profiles).
 
 ## Run it
 
-You need the official desktop app in version 0.1.16 and [Vite+](./docs/operations/00_development.md).
+You need the official desktop app in version 0.1.17 and [Vite+](./docs/operations/00_development.md).
 
 ```sh
 vp i

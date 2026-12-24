@@ -8,7 +8,8 @@ export function usePhaseLabel(): (role: Pick<HorizonSun, "phase" | "status">) =>
   return ({ phase, status }) => {
     switch (phase) {
       case "calling":
-        return status === "approval" ? gt`Needs approval` : gt`Needs your answer`;
+        if (status === "approval") return gt`Needs approval`;
+        return status === "action" ? gt`Needs you` : gt`Needs your answer`;
       case "failed":
         return status === "limited" ? gt`Usage limit reached` : gt`Failed`;
       case "working":

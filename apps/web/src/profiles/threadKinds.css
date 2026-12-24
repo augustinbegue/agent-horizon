@@ -57,6 +57,7 @@
     [data-thread-status="waiting"],
     [data-thread-status="approval"],
     [data-thread-status="input"],
+    [data-thread-status="action"],
     [data-thread-status="request"],
     [data-thread-status="limited"],
     [data-thread-status="woke"]
