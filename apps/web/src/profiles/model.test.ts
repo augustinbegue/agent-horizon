@@ -405,6 +405,37 @@ describe("resolveInitialProfilesState", () => {
     expect(result.state.activeId).toBe("mine");
   });
 
+  describe("with a profile added to the seed in version 2", () => {
+    const old = { id: "old", name: "Old", color: "sky", projects: [], titles: [] } as const;
+    const added = { ...old, id: "new", name: "New", since: 2 } as const;
+    const load = (over: object) =>
+      resolveInitialProfilesState({
+        stored: { ...stored, ...over },
+        build: "def",
+        preview: false,
+        seed: [old, added],
+      });
+    const ids = (result: ReturnType<typeof load>) => result.state.profiles.map(({ id }) => id);
+
+    it("appends only the new profile to an older stored state, and stores it", () => {
+      const result = load({});
+      expect(ids(result)).toEqual(["mine", "new"]);
+      expect(result.state.activeId).toBe("mine");
+      expect(result.persist).toBe(true);
+    });
+
+    it("does not bring it back once received and deleted", () => {
+      const result = load({ seedVersion: 2 });
+      expect(ids(result)).toEqual(["mine"]);
+      expect(result.persist).toBe(false);
+    });
+
+    it("leaves a profile the user already made under that name", () => {
+      const result = load({ profiles: [{ ...stored.profiles[0]!, name: "new" }] });
+      expect(ids(result)).toEqual(["mine"]);
+    });
+  });
+
   it("drops an active id that no profile has, and unknown colours", () => {
     const result = resolveInitialProfilesState({
       stored: {

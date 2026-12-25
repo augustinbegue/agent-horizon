@@ -4,8 +4,8 @@ import { useSyncExternalStore } from "react";
 
 import { randomUUID } from "../lib/utils";
 
-import type { Profile } from "./model";
-import { SEED_PROFILES } from "./seed";
+import { foldProfileText, type Profile } from "./model";
+import { SEED_PROFILES, type SeedProfile } from "./seed";
 
 // Defined only by the profiles build's Vite config.
 declare const __PROFILES_BUILD__: string | undefined;
@@ -20,6 +20,8 @@ export interface ProfilesState {
 
 interface StoredProfiles extends ProfilesState {
   readonly build: string;
+  /** The seed version this browser already received; absent before version 2. */
+  readonly seedVersion: number;
 }
 
 export const profilesBuildLabel: string =
@@ -48,13 +50,21 @@ function sanitizeProfile(value: unknown): Profile | null {
   };
 }
 
+const seedVersionOf = (seed: readonly SeedProfile[]) =>
+  Math.max(1, ...seed.map((profile) => profile.since ?? 1));
+
 const seedState = (): ProfilesState => ({ profiles: SEED_PROFILES, activeId: null });
 
-/** What a load should start from: the stored state, or the seed on first load and on a new preview build. */
+/**
+ * What a load should start from: the stored state, or the seed on first load and on a new preview
+ * build. A stored state also receives, once, the profiles added to the seed since it was written, so
+ * one deleted by the user does not come back.
+ */
 export function resolveInitialProfilesState(input: {
   readonly stored: unknown;
   readonly build: string;
   readonly preview: boolean;
+  readonly seed?: readonly SeedProfile[];
 }): { readonly state: ProfilesState; readonly persist: boolean } {
   const stored =
     typeof input.stored === "object" ? (input.stored as Record<string, unknown>) : null;
@@ -68,13 +78,24 @@ export function resolveInitialProfilesState(input: {
   if (input.preview && stored.build !== input.build) {
     return { state: seedState(), persist: true };
   }
+  const seed = input.seed ?? SEED_PROFILES;
+  const received = typeof stored.seedVersion === "number" ? stored.seedVersion : 1;
+  const added = seed.filter(
+    (candidate) =>
+      (candidate.since ?? 1) > received &&
+      !profiles.some(
+        (profile) =>
+          profile.id === candidate.id ||
+          foldProfileText(profile.name) === foldProfileText(candidate.name),
+      ),
+  );
   const activeId = typeof stored.activeId === "string" ? stored.activeId : null;
   return {
     state: {
-      profiles,
+      profiles: [...profiles, ...added],
       activeId: profiles.some((profile) => profile.id === activeId) ? activeId : null,
     },
-    persist: false,
+    persist: seedVersionOf(seed) > received,
   };
 }
 
@@ -88,7 +109,11 @@ function readStored(): unknown {
 }
 
 function writeStored(state: ProfilesState) {
-  const stored: StoredProfiles = { ...state, build: profilesBuildLabel };
+  const stored: StoredProfiles = {
+    ...state,
+    build: profilesBuildLabel,
+    seedVersion: seedVersionOf(SEED_PROFILES),
+  };
   try {
     globalThis.localStorage?.setItem(PROFILES_STORAGE_KEY, JSON.stringify(stored));
   } catch {
